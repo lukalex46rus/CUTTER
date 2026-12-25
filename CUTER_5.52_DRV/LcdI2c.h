@@ -39,9 +39,10 @@ public:
     static constexpr uint8_t cols() noexcept { return COLS; }
     static constexpr uint8_t rows() noexcept { return ROWS; }
     bool    ok()    const noexcept { return err_ == 0; }
-    uint8_t error() const noexcept { return err_; }                        // код twi::Err
+    uint8_t error() const noexcept { return err_; }                        // 0 = OK, 1 = ошибка TWI
 
     void begin(uint32_t hz = 400000UL) noexcept {
+        err_ = 0;                                                           // повтор после Fault::Lcd
         twi::begin(hz);
         twiWr(bl_);                                                        // E=0 до первой посылки
         delay(50);                                                         // >40 мс после питания
@@ -83,16 +84,14 @@ public:
 
 private:
     void twiWr(uint8_t v) noexcept {
-        const uint8_t e = static_cast<uint8_t>(twi::write(ADDR, &v, 1));
-        if (e != 0) err_ = e;
+        if (!twi::write(ADDR, &v, 1)) err_ = 1;
     }
 
     // Одиночная тетрада: E=1 -> E=0, фронт E защёлкивает
     void nibble(uint8_t hi) noexcept {
         const uint8_t b = static_cast<uint8_t>(hi | bl_);
         const uint8_t buf[2] = { static_cast<uint8_t>(b | B_EN), b };
-        const uint8_t e = static_cast<uint8_t>(twi::write(ADDR, buf, 2));
-        if (e != 0) err_ = e;
+        if (!twi::write(ADDR, buf, 2)) err_ = 1;
     }
 
     // Байт двумя тетрадами в ОДНОЙ транзакции: 4 байта по шине вместо 4 посылок
@@ -103,8 +102,7 @@ private:
             static_cast<uint8_t>(hi | B_EN), hi,
             static_cast<uint8_t>(lo | B_EN), lo
         };
-        const uint8_t e = static_cast<uint8_t>(twi::write(ADDR, buf, 4));
-        if (e != 0) err_ = e;
+        if (!twi::write(ADDR, buf, 4)) err_ = 1;
         if (USE_BUSY) waitReady(); else delayMicroseconds(EXEC_US);
     }
 
@@ -118,8 +116,7 @@ private:
         twiWr(base);                                                       // E=0, линии данных в 1
         twiWr(static_cast<uint8_t>(base | B_EN));                           // E=1, LCD drives D4..D7
         uint8_t v = 0;
-        const uint8_t e = static_cast<uint8_t>(twi::read(ADDR, &v, 1));
-        if (e != 0) err_ = e;
+        if (!twi::read(ADDR, &v, 1)) err_ = 1;
         twiWr(base);                                                       // E=0
         return static_cast<uint8_t>((v >> 4) & 0x0F);
     }

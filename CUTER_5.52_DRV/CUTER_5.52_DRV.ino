@@ -519,7 +519,7 @@ void handleDiaCal(char k, ui::BackKey::Event backEv) noexcept {
     case DiaPhase::Measure: {
         uint32_t m = 0;
         const ui::Edit r = panel.editU32(txt::MEASURE, m, 0, cfg::CAL_MEAS_MAX,
-                                         calTick, false);                   // Setup запрещён
+                                         calTick, true);                   // пустое поле, Setup запрещён
         if (r != ui::Edit::Ok) { exitDiaCal(false); break; }
         if (m == 0) break;
         if (m == cfg::CAL_LENGTH_MM) { exitDiaCal(true); break; }

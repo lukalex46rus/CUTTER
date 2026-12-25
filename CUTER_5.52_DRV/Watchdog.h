@@ -23,16 +23,26 @@ namespace detail {
 // .noinit не обнуляется startup-кодом — значение доживает до setup()
 uint8_t causeMirror __attribute__((section(".noinit"), weak));
 
-// .init3 выполняется до C-runtime (до инициализации .data/.bss).
-// НЕ используем __attribute__((naked)): wdt_disable() при -O0 генерирует
-// call из naked-функции без сохранения регистров → UB. Обычная функция
-// с section(".init3") безопасна при любой оптимизации; пролог/эпилог
-// добавляют ~10 Б, но код корректен.
-void captureCause(void) __attribute__((used, weak, section(".init3")));
+// .init3 выполняется ДО C-runtime (до копирования .data и очистки .bss) и
+// вставляется в поток инициализации ПЕРЕД .init4 — без call/ret. Обычная
+// C-функция получает эпилог `ret` и уводит MCU на мусорный адрес со стека,
+// поэтому только naked + inline asm без возврата (fall-through в .init4).
+void captureCause(void) __attribute__((naked, used, weak, section(".init3")));
 void captureCause(void) {
-    causeMirror = MCUSR;
-    MCUSR = 0;
-    wdt_disable();
+    __asm__ __volatile__(
+        "in r24, 0x34\n\t"                 // MCUSR
+        "sts %[mirror], r24\n\t"           // causeMirror = MCUSR
+        "out 0x34, __zero_reg__\n\t"       // MCUSR = 0
+        "in r0, 0x3f\n\t"                  // сохранить SREG
+        "cli\n\t"
+        "wdr\n\t"
+        "ldi r24, 0x18\n\t"                // WDCE | WDE
+        "sts 0x60, r24\n\t"                // WDTCSR = WDCE | WDE
+        "sts 0x60, __zero_reg__\n\t"       // WDTCSR = 0: сторож выключен
+        "out 0x3f, r0\n\t"                 // восстановить SREG
+        : [mirror] "=m" (causeMirror)
+        :
+        : "r0", "r24", "memory");
 }
 
 } // namespace detail

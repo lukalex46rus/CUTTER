@@ -70,7 +70,7 @@ constexpr uint16_t MOTOR_DECEL    = 1000;
 constexpr uint8_t  MICROSTEP_DEF  = 8;
 constexpr uint8_t  MICROSTEP_MIN  = 1;
 constexpr uint8_t  MICROSTEP_MAX  = 32;                                       // Потолок UI; чип режет до своего
-constexpr uint16_t JOG_RPM        = 15;                                       // Ручной протяг ~17 мм/с
+constexpr uint16_t JOG_RPM        = 35;                                       // Ручной протяг ~17 мм/с
 constexpr bool     MOTOR_IDLE_OFF = true;                                     // Гасить драйвер в простое
 
 // СЕРВА (Timer1) //////////////////////////////////////////////////////////////
@@ -121,11 +121,15 @@ constexpr uint32_t CAL_LENGTH_MM = 1000;
 constexpr uint32_t CAL_MEAS_MIN  = 0;                                         // 0 = «пусто/не готов» (см. handleDiaCal)
 constexpr uint32_t CAL_MEAS_MAX  = CAL_LENGTH_MM * 2;
 
+//// Частота ОБЩАЯ для всей шины, не только для LCD: на ней же AS5600.        //
+//// Нужны внешние подтяжки 4.7к к VCC на SDA и SCL.                          //
+constexpr uint32_t I2C_BUS_HZ  = 400000UL;
+
 // ДИСПЛЕЙ /////////////////////////////////////////////////////////////////////
 constexpr uint8_t  LCD_ADDR    = 0x27;
 constexpr uint8_t  LCD_COLS    = 16;
 constexpr uint8_t  LCD_ROWS    = 2;
-constexpr uint32_t I2C_BUS_HZ  = 400000UL;                                    // Внешние подтяжки 4.7к
+
 //// Busy-flag через PCF8574 стоит ~440 мкс против 40 мкс задержки. На I2C    //
 //// проигрыш в 11 раз. Флаг для параллельного подключения.                   //
 constexpr bool     LCD_USE_BUSY = false;
@@ -153,9 +157,9 @@ constexpr uint16_t ANG_REP_FIRST_MS = 400;
 constexpr uint16_t ANG_REP_STEP_MS  = 120;
 
 // EEPROM //////////////////////////////////////////////////////////////////////
-//// Раскладка Settings::Data не менялась — ключ оставлен, калибровка         //
-//// (диаметр, углы, ход, границы импульса) сохраняется.                      //
-constexpr uint8_t EE_KEY  = 0x5A;
+//// Раскладка Settings::Data не менялась относительно 5.31 — ключ 0x5B     //
+//// оставлен, калибровка (диаметр, углы, ход, границы импульса) сохраняется.//
+constexpr uint8_t EE_KEY  = 0x5B;
 constexpr uint8_t EE_ADDR = 0;
 
 // ПРОВЕРКИ СОГЛАСОВАННОСТИ ////////////////////////////////////////////////////

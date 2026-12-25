@@ -50,7 +50,9 @@ inline bool parseU32(const char* s, uint32_t& out) noexcept {
     uint32_t v = 0;
     bool any = false;
     while (*s >= '0' && *s <= '9') {
-        v = v * 10UL + static_cast<uint32_t>(*s - '0');
+        const uint32_t d = static_cast<uint32_t>(*s - '0');
+        if (v > 429496729UL || (v == 429496729UL && d > 5UL)) return false; // защита от переполнения
+        v = v * 10UL + d;
         any = true;
         ++s;
     }
