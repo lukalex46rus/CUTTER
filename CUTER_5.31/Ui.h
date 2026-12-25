@@ -72,7 +72,7 @@ private:
 class Panel {
 public:
     Err begin() noexcept {
-        lcd.begin(cfg::LCD_BUS_HZ);
+        lcd.begin(cfg::I2C_BUS_HZ);
         for (uint8_t i = 0; i < 7; ++i) lcd.createChar(i + 1, cfg::GLYPHS[i]);
         if (!lcd.ok()) return Err::Lcd;
         if (keys.begin(cfg::KPD_ROW_PINS, cfg::KPD_COL_PINS, cfg::KPD_MAP,

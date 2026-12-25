@@ -90,11 +90,15 @@ constexpr uint32_t CAL_LENGTH_MM = 1000;                                   // Д
 constexpr uint32_t CAL_MEAS_MIN  = 1;                                      // Пустое поле -> 1 -> результат вне
 constexpr uint32_t CAL_MEAS_MAX  = CAL_LENGTH_MM * 2;                      // диапазона -> отказ, а не тихая порча
 
+
+//// Частота ОБЩАЯ для всей шины, не только для LCD: на ней же AS5600.        //
+//// Нужны внешние подтяжки 4.7к к VCC на SDA и SCL.                          //
+constexpr uint32_t I2C_BUS_HZ  = 400000UL;
+
 // ДИСПЛЕЙ //////////////////////////////////////////////////////////////////////
 constexpr uint8_t  LCD_ADDR    = 0x27;
 constexpr uint8_t  LCD_COLS    = 16;
 constexpr uint8_t  LCD_ROWS    = 2;
-constexpr uint32_t LCD_BUS_HZ  = 400000UL;                                 // Внешние подтяжки 4.7к
 //// Busy-flag через PCF8574 стоит ~440 мкс против 40 мкс задержки. На I2C     //
 //// проигрыш в 11 раз. Флаг для параллельного подключения.                    //
 constexpr bool     LCD_USE_BUSY = false;
