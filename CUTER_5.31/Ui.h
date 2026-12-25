@@ -73,7 +73,7 @@ class Panel {
 public:
     Err begin() noexcept {
         lcd.begin(cfg::I2C_BUS_HZ);
-        for (uint8_t i = 0; i < 7; ++i) lcd.createChar(i + 1, cfg::GLYPHS[i]);
+        for (uint8_t i = 0; i < 7; ++i) lcd.createChar(i + 1, txt::GLYPHS[i]);
         if (!lcd.ok()) return Err::Lcd;
         if (keys.begin(cfg::KPD_ROW_PINS, cfg::KPD_COL_PINS, cfg::KPD_MAP,
                        cfg::KPD_DEBOUNCE_MS, cfg::KPD_HOLD_MS) != kpd::Err::Ok)

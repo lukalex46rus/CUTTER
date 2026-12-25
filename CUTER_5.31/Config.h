@@ -90,7 +90,6 @@ constexpr uint32_t CAL_LENGTH_MM = 1000;                                   // Д
 constexpr uint32_t CAL_MEAS_MIN  = 1;                                      // Пустое поле -> 1 -> результат вне
 constexpr uint32_t CAL_MEAS_MAX  = CAL_LENGTH_MM * 2;                      // диапазона -> отказ, а не тихая порча
 
-
 //// Частота ОБЩАЯ для всей шины, не только для LCD: на ней же AS5600.        //
 //// Нужны внешние подтяжки 4.7к к VCC на SDA и SCL.                          //
 constexpr uint32_t I2C_BUS_HZ  = 400000UL;
@@ -99,30 +98,18 @@ constexpr uint32_t I2C_BUS_HZ  = 400000UL;
 constexpr uint8_t  LCD_ADDR    = 0x27;
 constexpr uint8_t  LCD_COLS    = 16;
 constexpr uint8_t  LCD_ROWS    = 2;
+
 //// Busy-flag через PCF8574 стоит ~440 мкс против 40 мкс задержки. На I2C     //
 //// проигрыш в 11 раз. Флаг для параллельного подключения.                    //
 constexpr bool     LCD_USE_BUSY = false;
 
-// Знакогенератор: коды 1..7. Код 0 не используем — '\0' обрывает строку.
-constexpr uint8_t GLYPHS[7][8] = {
-    {0b11111,0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b00000},    // Г \1
-    {0b00111,0b01001,0b01001,0b01001,0b01001,0b01001,0b11111,0b10001},    // Д \2
-    {0b10001,0b10001,0b10011,0b10101,0b11001,0b10001,0b10001,0b00000},    // И \3
-    {0b00011,0b00101,0b01001,0b01001,0b01001,0b01001,0b10001,0b00000},    // Л \4
-    {0b11111,0b10001,0b10001,0b10001,0b10001,0b10001,0b10001,0b00000},    // П \5
-    {0b10001,0b10001,0b10001,0b01111,0b00001,0b00001,0b00001,0b00000},    // Ч \6
-    {0b10101,0b10101,0b10101,0b10101,0b10101,0b10101,0b11111,0b00000},    // Ш \7
-};
-
 // КЛАВИАТУРА ///////////////////////////////////////////////////////////////////
 //// Строки — входы с подтяжкой, столбцы — выходы, активный уровень LOW.       //
-//// D9 освобождён под второй канал PWM. D13=SCK, D11=MOSI, D12=MISO заняты    //
-//// строками: прошивка через USB-загрузчик не affected, через ICSP — снимать  //
-//// шлейф клавиатуры.                                                         //
+//// Раскладка: D2..D5 строки, A0..A3 столбцы.                                 //
 constexpr uint8_t KPD_ROWS = 4;
 constexpr uint8_t KPD_COLS = 4;
 constexpr uint8_t KPD_ROW_PINS[KPD_ROWS] = {5, 4, 3, 2};
-constexpr uint8_t KPD_COL_PINS[KPD_COLS] = {14, 15, 16, 17};               // A0 A1 A2 A4
+constexpr uint8_t KPD_COL_PINS[KPD_COLS] = {14, 15, 16, 17};                   // A0 A1 A2 A4
 //// D=DEL(backspace), -/+ = протяг или подстройка угла, '.' = точка,          //
 //// '<' = НАЗАД/ОТМЕНА (длинное = НАСТРОЙКИ), '>' = ВЫБОР/СТАРТ/СОХРАНИТЬ     //
 constexpr char KPD_MAP[KPD_ROWS][KPD_COLS] = {
@@ -140,8 +127,8 @@ constexpr uint16_t KPD_HOLD_MS     = 800;                                  // П
 constexpr uint8_t EE_KEY  = 0x5B;
 constexpr uint8_t EE_ADDR = 0;
 
-// ПРОВЕРКИ СОГЛАСОВАННОСТИ /////////////////////////////////////////////////////
-//// Индексация constexpr-массива — константное выражение, считается при       //
+// ПРОВЕРКИ СОГЛАСОВАННОСТИ ////////////////////////////////////////////////////
+//// Индексация constexpr-массива — константное выражение, считается при      //
 //// компиляции. Ноль flash, ноль RAM.                                        //
 constexpr bool pinInArray(uint8_t p, const uint8_t* a, uint8_t n) noexcept {
     return n == 0 ? false : (a[0] == p) || pinInArray(p, a + 1, static_cast<uint8_t>(n - 1));
@@ -155,6 +142,10 @@ static_assert(!pinIsKeypad(PIN_STEP) && !pinIsKeypad(PIN_DIR) && !pinIsKeypad(PI
               "пины STEP/DIR/EN совпадают с клавиатурой");
 static_assert(!pinIsKeypad(PIN_MS1) && !pinIsKeypad(PIN_MS2) && !pinIsKeypad(PIN_MS3),
               "пины MS1..MS3 совпадают с клавиатурой");
+static_assert(PIN_SERVO != PIN_STEP && PIN_SERVO != PIN_DIR && PIN_SERVO != PIN_EN,
+              "PIN_SERVO конфликтует с шаговиком");
+static_assert(PIN_MS1 != PIN_MS2 && PIN_MS1 != PIN_MS3 && PIN_MS2 != PIN_MS3,
+              "пины MS1..MS3 должны быть различны");
 static_assert(ANGLE_UP_DEF < ANGLE_DOWN_DEF, "нож обязан ходить вниз");
 static_assert(SERVO_US_DEF_MIN + SERVO_US_SPAN_MIN <= SERVO_US_DEF_MAX,
               "размах импульса меньше минимального");
@@ -162,5 +153,7 @@ static_assert(MOTOR_ACCEL > 0 && MOTOR_DECEL > 0, "нулевое ускорен
 static_assert(LENGTH_MIN < LENGTH_MAX && QUANTITY_MIN < QUANTITY_MAX, "вывернутый диапазон");
 static_assert(CAL_MEAS_MIN < CAL_LENGTH_MM && CAL_LENGTH_MM < CAL_MEAS_MAX,
               "калибровочная длина вне границ замера");
+static_assert(MICROSTEP_MIN <= MICROSTEP_DEF && MICROSTEP_DEF <= MICROSTEP_MAX,
+              "микрошаг по умолчанию вне диапазона");
 
 } // namespace cfg //
